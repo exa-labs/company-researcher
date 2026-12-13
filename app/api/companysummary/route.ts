@@ -1,6 +1,7 @@
 // /app/api/companysummary/route.ts 
 import { NextRequest, NextResponse } from 'next/server';
-import { BadRequestError, capForPrompt, errorResponse, readJsonBody, requireDomain } from '@/lib/apiGuards';
+import { BadRequestError, errorResponse, readJsonBody, requireDomain } from '@/lib/apiGuards';
+import { excerptPageContent, MAIN_PAGE_MAX_CHARS, SUBPAGES_MAX_CHARS } from '@/lib/companyPageContent';
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateObject } from 'ai';
 import { z } from 'zod';
@@ -9,8 +10,6 @@ export const maxDuration = 100;
 
 export async function POST(req: NextRequest) {
   try {
-    // Page content is supplied by the browser, so bound both the request body
-    // and how much of it reaches the model.
     const body = await readJsonBody(req, 512 * 1024);
     const { subpages, mainpage } = body;
 
@@ -19,8 +18,8 @@ export async function POST(req: NextRequest) {
     }
     const websiteurl = requireDomain(body.websiteurl);
 
-    const subpagesText = capForPrompt(subpages, 40_000);
-    const mainpageText = capForPrompt(mainpage, 20_000);
+    const subpagesText = excerptPageContent(subpages, SUBPAGES_MAX_CHARS);
+    const mainpageText = excerptPageContent(mainpage, MAIN_PAGE_MAX_CHARS);
 
     // Define the schema as an object with a 'sections' array
     const summarySchema = z.object({

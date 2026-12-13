@@ -11,8 +11,6 @@ export async function POST(req: NextRequest) {
   try {
     const body = await readJsonBody(req);
     const websiteurl = requireDomain(body.websiteurl);
-    // summaryText is the short Exa summary of the company's homepage; cap it so
-    // this route cannot be used as an open-ended search proxy.
     const summaryText = requireText(body.summaryText, 'summaryText', 1000);
 
     // Use Exa to search for content related to the claim

@@ -14,12 +14,9 @@ function pickProfile(profile: Record<string, unknown>) {
     login: profile.login,
     bio: profile.bio,
     followers: profile.followers,
-    following: profile.following,
-    public_repos: profile.public_repos,
     avatar_url: profile.avatar_url,
     html_url: profile.html_url,
     location: profile.location,
-    blog: profile.blog,
   };
 }
 

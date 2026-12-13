@@ -1,14 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-/**
- * Shared input guards for the API routes.
- *
- * Every route here spends a metered upstream credential (Exa, Anthropic,
- * YouTube, GitHub). These helpers keep request inputs to the shapes the UI
- * actually sends, so the routes cannot be used as general-purpose proxies,
- * and keep upstream error text out of responses.
- */
-
 export class BadRequestError extends Error {}
 
 const DEFAULT_MAX_BODY_BYTES = 16 * 1024;
@@ -22,9 +13,30 @@ export async function readJsonBody(
     throw new BadRequestError('Request body too large');
   }
 
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).length > maxBytes) {
-    throw new BadRequestError('Request body too large');
+  const reader = req.body?.getReader();
+  if (!reader) {
+    throw new BadRequestError('Invalid JSON body');
+  }
+
+  const decoder = new TextDecoder();
+  let bytesRead = 0;
+  let raw = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      bytesRead += value.byteLength;
+      if (bytesRead > maxBytes) {
+        throw new BadRequestError('Request body too large');
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    raw += decoder.decode();
+  } finally {
+    // Cancelling the request stream can close the socket before Next.js responds.
+    reader.releaseLock();
   }
 
   let parsed: unknown;
@@ -70,15 +82,6 @@ export function requireText(value: unknown, field: string, maxLength: number): s
     throw new BadRequestError(`${field} contains invalid characters`);
   }
   return text;
-}
-
-/**
- * Serialises client-supplied page content for an LLM prompt and truncates it,
- * so a single request cannot push an unbounded prompt to the model.
- */
-export function capForPrompt(value: unknown, maxChars: number): string {
-  const text = JSON.stringify(value, null, 2) ?? '';
-  return text.length > maxChars ? `${text.slice(0, maxChars)}\n[truncated]` : text;
 }
 
 export function errorResponse(error: unknown, publicMessage: string): NextResponse {
