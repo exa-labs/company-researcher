@@ -1,6 +1,7 @@
 // LinkedInDisplay.tsx
 import { Building2, Globe, MapPin, Users, Link as LinkIcon, UserCircle2, Users2 } from 'lucide-react';
 import Image from 'next/image';
+import { safeHref } from '@/lib/safeUrl';
 
 interface LinkedInData {
   text: string;
@@ -193,7 +194,7 @@ const InfoItem = ({
 
       {isLink ? (
         <a
-          href={value}
+          href={safeHref(value)}
           target="_blank"
           rel="noopener noreferrer"
           className="text-blue-600 hover:underline break-all"

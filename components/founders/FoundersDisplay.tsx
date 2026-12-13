@@ -1,4 +1,5 @@
 import { FaLinkedin } from 'react-icons/fa';
+import { safeHref } from '@/lib/safeUrl';
 
 interface Founder {
   url: string;
@@ -20,7 +21,7 @@ export default function FoundersDisplay({ founders }: FoundersDisplayProps) {
           {founders.map((founder, index) => (
             <a
               key={index}
-              href={founder.url}
+              href={safeHref(founder.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="block group"

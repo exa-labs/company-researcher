@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface FundingDisplayProps {
   fundingData: {
@@ -29,7 +30,7 @@ export default function FundingDisplay({ fundingData }: FundingDisplayProps) {
             />
           )}
           <a 
-            href={fundingData.url} 
+            href={safeHref(fundingData.url)}
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center gap-1 font-semibold hover:text-brand-default transition-colors"

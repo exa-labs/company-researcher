@@ -1,5 +1,6 @@
 // /app/api/companymap/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { BadRequestError, capForPrompt, errorResponse, readJsonBody, requireDomain } from '@/lib/apiGuards';
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateObject } from 'ai';
 import { z } from 'zod';
@@ -8,13 +9,17 @@ export const maxDuration = 100;
 
 export async function POST(req: NextRequest) {
   try {
-    const { mainpage, websiteurl } = await req.json();
-    
-    if (!mainpage) {
-      return NextResponse.json({ error: 'Mainpage content is required' }, { status: 400 });
-    }
+    // Page content is supplied by the browser, so bound both the request body
+    // and how much of it reaches the model.
+    const body = await readJsonBody(req, 256 * 1024);
+    const { mainpage } = body;
 
-    const mainpageText = JSON.stringify(mainpage, null, 2);
+    if (!mainpage) {
+      throw new BadRequestError('Mainpage content is required');
+    }
+    const websiteurl = requireDomain(body.websiteurl);
+
+    const mainpageText = capForPrompt(mainpage, 20_000);
 
     // Define a recursive schema for mind map nodes
     const mindMapNodeSchema = z.object({
@@ -38,6 +43,7 @@ export async function POST(req: NextRequest) {
       model: anthropic('claude-3-7-sonnet-latest'),
       schema: mindMapSchema,
       output: 'object',
+      maxTokens: 3000,
       system: "Create clear, concise mind maps that help users quickly understand companies. Use simple English and focus on the most important aspects.",
       prompt: `You are an expert at creating insightful mind maps about companies.
       
@@ -60,12 +66,9 @@ export async function POST(req: NextRequest) {
       Format the response as a valid JSON object matching the specified schema.`
     });
 
-    console.log(object);
-    
     return NextResponse.json({ result: object });
 
   } catch (error) {
-    console.error('Company mind map API error:', error);
-    return NextResponse.json({ error: `Company mind map API Failed | ${error}` }, { status: 500 });
+    return errorResponse(error, 'Company mind map API failed');
   }
 }

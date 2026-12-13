@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FaWikipediaW } from 'react-icons/fa';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
+import { safeHref } from '@/lib/safeUrl';
 
 interface WikipediaDisplayProps {
   data: {
@@ -241,7 +242,7 @@ const WikipediaDisplay: React.FC<WikipediaDisplayProps> = ({ data, websiteUrl })
       {/* Read More Link */}
       {data.url && (
         <a
-          href={data.url}
+          href={safeHref(data.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#f6f6f6] text-gray-700 px-4 py-2 rounded-full hover:bg-gray-300 transition-colors mt-4"

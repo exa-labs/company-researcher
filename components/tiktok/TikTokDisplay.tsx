@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface TikTokDisplayProps {
   data: {
@@ -17,7 +18,7 @@ export default function TikTokDisplay({ data }: TikTokDisplayProps) {
   return (
     <div>
       <a 
-        href={data.url}
+        href={safeHref(data.url)}
         target="_blank"
         rel="noopener noreferrer"
         className="block"

@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { FaReddit } from "react-icons/fa";
+import { safeHref } from '@/lib/safeUrl';
 
 interface RedditPost {
   url: string;
@@ -32,7 +33,7 @@ export default function RedditDisplay({ posts }: RedditDisplayProps) {
           {posts.map((post, index) => (
             <motion.a
               key={index}
-              href={post.url}
+              href={safeHref(post.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 w-[350px] bg-white shadow-sm border border-gray-200 hover:shadow-md transition-all duration-200"
