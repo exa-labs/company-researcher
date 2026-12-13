@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface CrunchbaseDisplayProps {
   data: {
@@ -16,7 +17,7 @@ export default function CrunchbaseDisplay({ data }: CrunchbaseDisplayProps) {
   return (
     <div>
       <a 
-        href={data.url}
+        href={safeHref(data.url)}
         target="_blank"
         rel="noopener noreferrer"
         className="block hover:no-underline"

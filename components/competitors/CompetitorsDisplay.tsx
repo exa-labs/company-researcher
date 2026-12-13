@@ -1,6 +1,7 @@
 // components/CompetitorsDisplay.tsx
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface Competitor {
   title: string;
@@ -46,7 +47,7 @@ export default function CompetitorsDisplay({ competitors }: CompetitorDisplayPro
             className="bg-white p-6 border rounded-lg hover:ring-brand-default hover:ring-1 transition-all duration-200"
           >
             <a
-              href={competitor.url}
+              href={safeHref(competitor.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="block group"

@@ -1,5 +1,7 @@
 // app/api/scraperecenttweets/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { BadRequestError, errorResponse, readJsonBody } from '@/lib/apiGuards';
+import { normalizeXHandle } from '@/lib/xProfile';
 import Exa from "exa-js";
 
 export const maxDuration = 60;
@@ -8,10 +10,10 @@ const exa = new Exa(process.env.EXA_API_KEY as string);
 
 export async function POST(req: NextRequest) {
   try {
-    const { username } = await req.json();
-
+    const body = await readJsonBody(req);
+    const username = normalizeXHandle(body.username);
     if (!username) {
-      return NextResponse.json({ error: 'username is required' }, { status: 400 });
+      throw new BadRequestError('username must be an X/Twitter handle');
     }
 
     const result = await exa.searchAndContents(
@@ -29,6 +31,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ results: result.results });
   } catch (error) {
-    return NextResponse.json({ error: `Failed to perform search | ${error}` }, { status: 500 });
+    return errorResponse(error, 'Failed to perform search');
   }
 }

@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useState, useMemo } from "react";
+import { safeHref } from '@/lib/safeUrl';
 
 const YouTubePlayButton = () => (
   <svg width="68" height="48" viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -44,7 +45,7 @@ export default function YoutubeVideosDisplay({ videos }: YoutubeVideosDisplayPro
     const fetchVideoDetails = async () => {
       const videoIds = validVideos.map(video => getVideoId(video.url)).filter(Boolean);
       try {
-        const response = await fetch(`/api/youtubevideodetails?ids=${videoIds.join(',')}`);
+        const response = await fetch(`/api/youtubevideodetails?ids=${encodeURIComponent(videoIds.join(','))}`);
         if (response.ok) {
           const data = await response.json();
           setVideoDetails(data);
@@ -111,7 +112,7 @@ export default function YoutubeVideosDisplay({ videos }: YoutubeVideosDisplayPro
             return (
               <motion.a
                 key={video.id}
-                href={video.url}
+                href={safeHref(video.url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-shrink-0 w-[350px] group bg-white rounded-none shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden"

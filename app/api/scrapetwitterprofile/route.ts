@@ -1,5 +1,7 @@
 // app/api/scrapetwitterprofile/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { errorResponse, readJsonBody, requireDomain } from '@/lib/apiGuards';
+import { getXProfileHandle, X_PROFILE_DOMAINS } from '@/lib/xProfile';
 import Exa from "exa-js";
 
 export const maxDuration = 60;
@@ -8,11 +10,8 @@ const exa = new Exa(process.env.EXA_API_KEY as string);
 
 export async function POST(req: NextRequest) {
   try {
-    const { websiteurl } = await req.json();
-
-    if (!websiteurl) {
-      return NextResponse.json({ error: 'websiteurl is required' }, { status: 400 });
-    }
+    const body = await readJsonBody(req);
+    const websiteurl = requireDomain(body.websiteurl);
 
     const result = await exa.searchAndContents(
         `${websiteurl} Twitter (X) profile:`,
@@ -22,12 +21,14 @@ export async function POST(req: NextRequest) {
           numResults: 1,
           livecrawl: "always",
           includeText: [websiteurl],
-          includeDomains: ["x.com", "twitter.com"]
+          includeDomains: X_PROFILE_DOMAINS
         }
     )
 
-    return NextResponse.json({ results: result.results });
+    const profile = result.results[0];
+    const username = profile ? getXProfileHandle(profile.url) : undefined;
+    return NextResponse.json({ results: result.results, username });
   } catch (error) {
-    return NextResponse.json({ error: `Failed to perform search | ${error}` }, { status: 500 });
+    return errorResponse(error, 'Failed to perform search');
   }
 }

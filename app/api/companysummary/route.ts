@@ -1,5 +1,7 @@
 // /app/api/companysummary/route.ts 
 import { NextRequest, NextResponse } from 'next/server';
+import { BadRequestError, errorResponse, readJsonBody, requireDomain } from '@/lib/apiGuards';
+import { excerptPageContent, MAIN_PAGE_MAX_CHARS, SUBPAGES_MAX_CHARS } from '@/lib/companyPageContent';
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateObject } from 'ai';
 import { z } from 'zod';
@@ -8,14 +10,16 @@ export const maxDuration = 100;
 
 export async function POST(req: NextRequest) {
   try {
-    const { subpages, mainpage, websiteurl } = await req.json();
-    
-    if (!subpages || !mainpage) {
-      return NextResponse.json({ error: 'Mainpage or subpage content is required' }, { status: 400 });
-    }
+    const body = await readJsonBody(req, 512 * 1024);
+    const { subpages, mainpage } = body;
 
-    const subpagesText = JSON.stringify(subpages, null, 2);
-    const mainpageText = JSON.stringify(mainpage, null, 2);
+    if (!subpages || !mainpage) {
+      throw new BadRequestError('Mainpage or subpage content is required');
+    }
+    const websiteurl = requireDomain(body.websiteurl);
+
+    const subpagesText = excerptPageContent(subpages, SUBPAGES_MAX_CHARS);
+    const mainpageText = excerptPageContent(mainpage, MAIN_PAGE_MAX_CHARS);
 
     // Define the schema as an object with a 'sections' array
     const summarySchema = z.object({
@@ -29,6 +33,7 @@ export async function POST(req: NextRequest) {
       model: anthropic('claude-3-7-sonnet-latest'),
       schema: summarySchema,
       output: 'object',
+      maxTokens: 2000,
       system: "All the output content should be in simple english. Don't use any difficult words. Keep sentences short and simple.  Use unique emojis for each heading.",
       prompt: `You are an expert at writing important points about a company.
       Here are the content from a company's website so you can understand about the company in detail.
@@ -60,7 +65,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ result: object.sections });
 
   } catch (error) {
-    console.error('Company summary API error:', error);
-    return NextResponse.json({ error: `Company summary API Failed | ${error}` }, { status: 500 });
+    return errorResponse(error, 'Company summary API failed');
   }
 }

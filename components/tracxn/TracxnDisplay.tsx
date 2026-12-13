@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface TracxnDisplayProps {
   data: {
@@ -16,7 +17,7 @@ export default function TracxnDisplay({ data }: TracxnDisplayProps) {
   return (
     <div>
       <a 
-        href={data.url}
+        href={safeHref(data.url)}
         target="_blank"
         rel="noopener noreferrer"
         className="block hover:no-underline"

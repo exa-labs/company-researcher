@@ -36,6 +36,7 @@ import {
 } from "./skeletons/ResearchSkeletons";
 import CompanyMindMap from './mindmap/CompanyMindMap';
 import Link from "next/link";
+import { excerptPageContent, MAIN_PAGE_MAX_CHARS, SUBPAGES_MAX_CHARS } from '@/lib/companyPageContent';
 
 interface LinkedInData {
   text: string;
@@ -244,11 +245,11 @@ export default function CompanyResearcher() {
       }
 
       const subpagesData = await subpagesResponse.json();
-
-      // Then use both main page and subpages data
+      const mainpage = excerptPageContent(mainPageData, MAIN_PAGE_MAX_CHARS);
+      const subpages = excerptPageContent(subpagesData.results, SUBPAGES_MAX_CHARS);
       await Promise.all([
-        fetchCompanySummary(subpagesData.results, mainPageData, url),
-        fetchCompanyMap(mainPageData, url)
+        fetchCompanySummary(subpages, mainpage, url),
+        fetchCompanyMap(mainpage, url)
       ]);
     } catch (error) {
       console.error('Error fetching company details:', error);
@@ -310,7 +311,7 @@ export default function CompanyResearcher() {
   };
 
   // Separate function for fetching company summary
-  const fetchCompanySummary = async (subpages: any, mainpage: any, websiteurl: string) => {
+  const fetchCompanySummary = async (subpages: string, mainpage: string, websiteurl: string) => {
     try {
       const response = await fetch('/api/companysummary', {
         method: 'POST',
@@ -337,7 +338,7 @@ export default function CompanyResearcher() {
   };
 
   // New function for fetching company map
-  const fetchCompanyMap = async (mainpage: any, websiteurl: string) => {
+  const fetchCompanyMap = async (mainpage: string, websiteurl: string) => {
     try {
       const response = await fetch('/api/companymap', {
         method: 'POST',
@@ -403,15 +404,14 @@ export default function CompanyResearcher() {
       const data = await response.json();
       if (data.results && data.results.length > 0) {
         const result = data.results[0];
-        // Fetch tweets separately without waiting
-        if (result.author) {
-          fetchRecentTweets(result.author)
+        if (data.username) {
+          fetchRecentTweets(data.username)
             .then(tweets => setRecentTweets(tweets))
             .catch(error => console.error('Error fetching recent tweets:', error));
         }
         return {
           text: result.text,
-          username: result.author
+          username: data.username
         };
       }
       return null;

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { safeHref } from '@/lib/safeUrl';
 
 interface NewsItem {
   url: string;
@@ -11,7 +12,14 @@ interface NewsDisplayProps {
   news: NewsItem[];
 }
 
+const truncateTitle = (title: string) =>
+  title.length > 50 ? `${title.slice(0, 50)}...` : title;
+
 const NewsDisplay: React.FC<NewsDisplayProps> = ({ news }) => {
+  // Image URLs that failed to load. The fallback is rendered by React (escaped)
+  // instead of writing the third-party title into innerHTML.
+  const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
+
   // Helper function to extract domain from URL
   const extractDomain = (url: string) => {
     try {
@@ -36,7 +44,7 @@ const NewsDisplay: React.FC<NewsDisplayProps> = ({ news }) => {
           {news.map((item, index) => (
             <motion.a
               key={index}
-              href={item.url}
+              href={safeHref(item.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 w-60 md:w-72 bg-white border rounded-none shadow-sm overflow-hidden transition-all hover:scale-105 hover:shadow-md"
@@ -45,28 +53,24 @@ const NewsDisplay: React.FC<NewsDisplayProps> = ({ news }) => {
               transition={{ delay: index * 0.1 }}
             >
               <div className="relative h-32 md:h-40 w-full">
-                {item.image ? (
+                {item.image && !failedImages.has(item.image) ? (
                   <img
                     src={item.image}
                     alt={item.title}
                     className="object-cover w-full h-full"
-                    onError={(e) => {
-                      const imgElement = e.target as HTMLImageElement;
-                      imgElement.onerror = null;
-                      // Instead of loading a placeholder image, show a div with background color
-                      imgElement.style.display = 'none';
-                      imgElement.parentElement!.classList.add('bg-blue-100');
-                      imgElement.parentElement!.innerHTML = `
-                        <div class="flex items-center justify-center h-full text-gray-500 p-3 group-hover:text-brand-default">
-                          ${item.title.slice(0, 50)}${item.title.length > 50 ? '...' : ''}
-                        </div>
-                      `;
+                    onError={() => {
+                      // Instead of loading a placeholder image, show the title on a coloured background
+                      setFailedImages(prev => new Set(prev).add(item.image));
                     }}
                   />
+                ) : item.image ? (
+                  <div className="flex items-center justify-center h-full bg-blue-100 text-gray-500 p-3 group-hover:text-brand-default">
+                    {truncateTitle(item.title)}
+                  </div>
                 ) : (
                   <div className="flex items-center justify-center h-full bg-gray-100 text-gray-500">
                     <span className="px-4 text-center">
-                      {item.title.slice(0, 50)}${item.title.length > 50 ? '...' : ''}
+                      {truncateTitle(item.title)}
                     </span>
                   </div>
                 )}

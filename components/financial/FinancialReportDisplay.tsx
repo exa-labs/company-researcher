@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { FileText, ArrowUpRight } from 'lucide-react';
+import { safeHref } from '@/lib/safeUrl';
 
 interface FinancialReport {
   id: string;
@@ -42,7 +43,7 @@ export default function FinancialReportDisplay({ report }: FinancialReportDispla
           {report.map((item, index) => (
             <motion.a
               key={item.id}
-              href={item.url}
+              href={safeHref(item.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 w-[300px] bg-white border rounded-lg hover:shadow-md transition-all duration-200 group"

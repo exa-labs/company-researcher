@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { FaGithub, FaUsers, FaBook, FaStar, FaMapMarkerAlt, FaLink } from 'react-icons/fa';
+import { safeHref } from '@/lib/safeUrl';
 
 // Language colors matching GitHub's colors
 const LANGUAGE_COLORS: { [key: string]: string } = {
@@ -29,16 +30,11 @@ const LANGUAGE_COLORS: { [key: string]: string } = {
 interface GitHubProfile {
   name: string;
   login: string;
-  description: string;
   bio: string;
   followers: number;
-  following: number;
-  public_repos: number;
   avatar_url: string;
   html_url: string;
   location?: string;
-  blog?: string;
-  stargazers_count?: number;
   repositories?: any[];
 }
 
@@ -59,7 +55,7 @@ export default function GitHubDisplay({ githubUrl }: GitHubDisplayProps) {
         if (!username) throw new Error('Invalid GitHub URL');
 
         // Fetch through the server-side API route so the token stays on the server
-        const response = await fetch(`/api/github?username=${username}`);
+        const response = await fetch(`/api/github?username=${encodeURIComponent(username)}`);
         if (!response.ok) throw new Error('Failed to fetch GitHub data');
         const data = await response.json();
 
@@ -144,7 +140,7 @@ export default function GitHubDisplay({ githubUrl }: GitHubDisplayProps) {
             </div>
           </div>
           <a
-            href={profile.html_url}
+            href={safeHref(profile.html_url)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block bg-gray-800 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition-colors text-sm"
@@ -163,7 +159,7 @@ export default function GitHubDisplay({ githubUrl }: GitHubDisplayProps) {
           {profile.repositories?.map((repo: any) => (
             <a 
               key={repo.id}
-              href={repo.html_url}
+              href={safeHref(repo.html_url)}
               target="_blank"
               rel="noopener noreferrer"
               className="border rounded-lg p-4 hover:border-gray-400 transition-colors bg-gray-50 block"
@@ -211,4 +207,4 @@ export default function GitHubDisplay({ githubUrl }: GitHubDisplayProps) {
     </div>
     </div>
   );
-} 
+}
